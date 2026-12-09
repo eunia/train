@@ -6,7 +6,7 @@ export type SetupTimerType = 'countdown' | 'emom' | 'amrap' | 'work-rest' | 'for
 export const SETUP_TYPES: readonly SetupTimerType[] = ['countdown', 'emom', 'amrap', 'work-rest', 'for-time']
 export const SETUP_TYPE_NAMES: Record<SetupTimerType, string> = {
   countdown: 'Countdown',
-  emom: 'Every X for Y',
+  emom: 'EMOM',
   amrap: 'AMRAP',
   'work-rest': 'Work / Rest',
   'for-time': 'Stopwatch',

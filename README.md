@@ -12,6 +12,10 @@ npm test          # unit tests
 
 ## How it works
 
+- **Home** is where you pick the week and Lower/Upper, and holds settings, the
+  videos playlist and copying a day's log. Once you start, the workout screen
+  shows only the block cards (swipe between them), a back button and Spotify.
+  Reopening the app within 3 hours goes straight back into the workout.
 - **Import sheet** opens the file picker for an `.xlsx`. The file is read on the
   device (`src/xlsx/readXlsx.ts`, using `fflate` to unzip and the browser's
   `DOMParser` for the XML). Nothing is uploaded.

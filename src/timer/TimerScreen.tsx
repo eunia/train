@@ -14,16 +14,15 @@ export interface TimerResult {
   rounds?: number
 }
 
-/** How long the "Done" screen shows before onDone fires. */
-const DONE_DELAY_MS = 1500
-
 export interface TimerScreenProps {
   config: TimerConfig
-  /** Called when the user closes the timer with ✕ (gives up). */
+  /** Called when the user leaves: ✕ (gives up), or "Back" on the Done screen. */
   onExit?: () => void
-  /** Called shortly after the timer ends, or after Finish / End. The screen
-   *  should then be closed. Without it the Done screen stays up. */
+  /** Called once, as soon as the timer ends (or Finish / End is tapped), with
+   *  the result. The Done screen stays up until the user taps Back. */
   onDone?: (result: TimerResult) => void
+  /** Text of the Done screen's way out. */
+  exitLabel?: string
   /** Start immediately instead of showing the Start button. Call
    *  unlockAudio() in the tap that opens the screen so beeps work on iPhone. */
   autoStart?: boolean
@@ -35,6 +34,27 @@ function phaseLabel(config: TimerConfig, segment: Segment): string {
   if (config.type === 'amrap' || config.type === 'for-time') return TIMER_TYPE_NAMES[config.type]
   if (config.type === 'emom' || config.type === 'countdown') return 'Go'
   return 'Work'
+}
+
+/** Same colours as TimerScreen.css's --phase-bg. */
+const PHASE_COLORS = { prep: '#2a1f05', work: '#052e16', rest: '#0a1d3a', paused: '#18181b', done: '#0b0d10' } as const
+let savedTheme: { meta: string | null; bg: string } | undefined
+
+/** Set the theme-color and page background to `color`, or restore them (null). */
+function paintScreen(color: string | null): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  savedTheme ??= { meta: meta?.content ?? null, bg: document.documentElement.style.backgroundColor }
+  const next = color ?? savedTheme
+  if (typeof next === 'string') {
+    meta?.setAttribute('content', next)
+    document.documentElement.style.backgroundColor = next
+    document.body.style.backgroundColor = next
+  } else {
+    if (meta && next.meta) meta.setAttribute('content', next.meta)
+    document.documentElement.style.backgroundColor = next.bg
+    document.body.style.backgroundColor = ''
+    savedTheme = undefined
+  }
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -70,7 +90,7 @@ function summary(config: TimerConfig, totalRounds: number, totalDuration: number
   return parts.join(' · ')
 }
 
-export default function TimerScreen({ config, onExit, onDone, autoStart = false }: TimerScreenProps) {
+export default function TimerScreen({ config, onExit, onDone, autoStart = false, exitLabel = 'Back' }: TimerScreenProps) {
   const timer = useTimer(config, { autoStart })
   const { snapshot: s, engine } = timer
   const { totalRounds, totalDuration, prepDuration } = engine.plan
@@ -81,16 +101,19 @@ export default function TimerScreen({ config, onExit, onDone, autoStart = false 
 
   const isDone = s.status === 'done'
   const result: TimerResult = { config, workoutSeconds: Math.floor(s.workoutElapsed / 1000), rounds: isAmrap ? rounds : undefined }
-  // Latest callback and result, for the delayed hand-back below.
+  // Latest callback and result, to report once when the timer ends.
   const latest = useRef({ onDone, result })
   useEffect(() => {
     latest.current = { onDone, result }
   })
   useEffect(() => {
-    if (!isDone) return
-    const t = window.setTimeout(() => latest.current.onDone?.(latest.current.result), DONE_DELAY_MS)
-    return () => window.clearTimeout(t)
+    if (isDone) latest.current.onDone?.(latest.current.result)
   }, [isDone])
+
+  // Paint the browser/status-bar area in the phase colour too, so the colour fills the whole screen.
+  const phaseColor = PHASE_COLORS[s.status === 'paused' ? 'paused' : s.status === 'done' || s.status === 'idle' ? 'done' : s.segment.phase]
+  useEffect(() => paintScreen(phaseColor), [phaseColor])
+  useEffect(() => () => paintScreen(null), [])
 
   const exit = () => {
     if ((s.status === 'running' || s.status === 'paused') && !window.confirm('End this timer?')) return
@@ -119,9 +142,7 @@ export default function TimerScreen({ config, onExit, onDone, autoStart = false 
           ✕
         </button>
         <div className="timer-title">{title}</div>
-        <div className="timer-total" aria-label="Total elapsed">
-          {s.status !== 'idle' && formatClock(s.workoutElapsed / 1000)}
-        </div>
+        <div aria-hidden="true" />
       </header>
 
       {s.status === 'done' ? (
@@ -169,7 +190,9 @@ export default function TimerScreen({ config, onExit, onDone, autoStart = false 
                         )}
                       </>
                     )
-                  : isForTime && Number.isFinite(s.segment.duration) && s.segment.phase === 'work'
+                  : s.segment.phase === 'prep'
+                    ? null
+                    : isForTime && Number.isFinite(s.segment.duration) && s.segment.phase === 'work'
                   ? `Cap ${formatClock(s.segment.duration)}`
                   : nextText(s, totalRounds)}
           </div>
@@ -224,21 +247,16 @@ export default function TimerScreen({ config, onExit, onDone, autoStart = false 
             </button>
           </>
         )}
-        {s.status === 'done' && onDone && (
-          <button type="button" className="timer-btn timer-btn-primary" onClick={() => onDone(result)}>
-            Back to card
-          </button>
-        )}
-        {s.status === 'done' && !onDone && (
+        {s.status === 'done' && (
           <>
-            <button type="button" className="timer-btn timer-btn-primary" onClick={restart}>
-              Again
-            </button>
             {onExit && (
-              <button type="button" className="timer-btn" onClick={onExit}>
-                Close
+              <button type="button" className="timer-btn timer-btn-primary" onClick={onExit}>
+                {exitLabel}
               </button>
             )}
+            <button type="button" className="timer-btn" onClick={restart}>
+              Again
+            </button>
           </>
         )}
       </footer>

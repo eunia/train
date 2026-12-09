@@ -13,7 +13,7 @@
  */
 import { allWeeks } from '../routine/select'
 import type { Block, Day, Routine, Week } from '../routine/types'
-import { extractExercises, nameSimilarity, setSimilarity } from './exercise'
+import { exerciseLine, extractExercises, nameSimilarity, setSimilarity } from './exercise'
 import { formatLogForSheet, logHasContent } from './format'
 import type { BlockLog, BlockSnapshot } from './types'
 
@@ -26,6 +26,8 @@ export interface HistoryEntry {
   source: 'log' | 'sheet' | 'coach-notes'
   text: string
   block: BlockSnapshot
+  /** The trainer's text for that block, when the routine still has it. */
+  blockText?: string
 }
 
 export interface LastTime {
@@ -33,6 +35,8 @@ export interface LastTime {
   /** Not an exact match: show as "similar: <matchName>". */
   similar: boolean
   matchName: string
+  /** The matched exercise's line as written that time, e.g. "8 Dual DB RDLs". */
+  line?: string
 }
 
 /** "8, 9  9, 11.5" yes; "6:41, 9lb db" or "50, 55, 3 6.5 dbs" no. */
@@ -60,6 +64,8 @@ export function snapshotBlock(week: Week, day: Day, block: Block): BlockSnapshot
 export function buildHistory(routine: Routine | undefined, logs: Iterable<BlockLog>): HistoryEntry[] {
   const entries: HistoryEntry[] = []
   const logged = new Set<string>()
+  const textByKey = new Map<string, string>()
+  if (routine) for (const w of allWeeks(routine)) for (const d of w.days) for (const b of d.blocks) textByKey.set(b.key, b.content.text)
   for (const log of logs) {
     if (!logHasContent(log)) continue
     logged.add(log.blockKey)
@@ -70,6 +76,7 @@ export function buildHistory(routine: Routine | undefined, logs: Iterable<BlockL
       source: 'log',
       text: formatLogForSheet(log),
       block: log.block,
+      blockText: textByKey.get(log.blockKey),
     })
   }
   if (!routine) return entries
@@ -93,6 +100,7 @@ export function buildHistory(routine: Routine | undefined, logs: Iterable<BlockL
           source,
           text,
           block: snapshotBlock(week, day, block),
+          blockText: block.content.text,
         })
       }
     }
@@ -115,23 +123,29 @@ export function findLastTime(current: BlockSnapshot & { blockKey: string }, hist
     .sort(recentFirst)
 
   const exact = earlier.find((h) => h.block.kind === current.kind && h.block.exerciseKeys[0] === main)
-  if (exact) return { entry: exact, similar: false, matchName: exact.block.exerciseNames[0] ?? '' }
+  if (exact) return { entry: exact, similar: false, matchName: exact.block.exerciseNames[0] ?? '', line: lineOf(exact, main) }
 
-  let best: { h: HistoryEntry; score: number; name: string } | undefined
+  let best: { h: HistoryEntry; score: number; name: string; key: string | undefined } | undefined
   for (const h of earlier) {
     // Best single-name match against any exercise in the earlier block.
     let nameScore = 0
     let name = h.block.exerciseNames[0] ?? ''
+    let key = h.block.exerciseKeys[0]
     h.block.exerciseKeys.forEach((k, i) => {
       const s = nameSimilarity(main, k) * (i === 0 ? 1 : 0.85)
       if (s > nameScore) {
         nameScore = s
         name = h.block.exerciseNames[i]
+        key = k
       }
     })
     const score =
       0.6 * nameScore + 0.3 * setSimilarity(current.exerciseKeys, h.block.exerciseKeys) + (h.block.kind === current.kind ? 0.1 : 0)
-    if (score >= SIMILAR_THRESHOLD && (!best || score > best.score + 1e-9)) best = { h, score, name }
+    if (score >= SIMILAR_THRESHOLD && (!best || score > best.score + 1e-9)) best = { h, score, name, key }
   }
-  return best ? { entry: best.h, similar: true, matchName: best.name } : undefined
+  return best ? { entry: best.h, similar: true, matchName: best.name, line: lineOf(best.h, best.key) } : undefined
+}
+
+function lineOf(h: HistoryEntry, key: string | undefined): string | undefined {
+  return h.blockText && key ? exerciseLine(h.blockText, key) : undefined
 }

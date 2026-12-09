@@ -16,8 +16,8 @@ export function TimeStepper({ label, value, onChange, presets, min = 5 }: TimeSt
   const up = () => onChange(Math.min(5999, value + stepFor(value)))
   return (
     <div className="tstep">
+      <span className="tstep-label">{label}</span>
       <div className="tstep-row">
-        <span className="tstep-label">{label}</span>
         <button type="button" className="tstep-btn" onClick={down} disabled={value <= min} aria-label={`${label} shorter`}>
           −
         </button>
@@ -43,20 +43,23 @@ interface CountStepperProps {
   label: string
   value: number
   onChange: (n: number) => void
-  /** Text shown instead of the bare number, e.g. "8:00 · 4 rounds". */
+  /** Shown instead of the bare number, e.g. "8:00". */
   display?: string
+  /** Small line under the value, e.g. "4 rounds". */
+  sub?: string
 }
 
-export function CountStepper({ label, value, onChange, display }: CountStepperProps) {
+export function CountStepper({ label, value, onChange, display, sub }: CountStepperProps) {
   return (
     <div className="tstep">
+      <span className="tstep-label">{label}</span>
       <div className="tstep-row">
-        <span className="tstep-label">{label}</span>
         <button type="button" className="tstep-btn" onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label={`${label} fewer`}>
           −
         </button>
         <output className="tstep-value" aria-live="polite" aria-label={label}>
           {display ?? value}
+          {sub && <span className="tstep-sub">{sub}</span>}
         </output>
         <button type="button" className="tstep-btn" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label} more`}>
           +

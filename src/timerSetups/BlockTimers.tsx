@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { formatDate } from '../routine/format'
 import type { Block } from '../routine/types'
 import { TimerScreen, type TimerResult } from '../timer'
 import { unlockAudio } from '../timer/sound'
@@ -13,14 +12,22 @@ import { TimerPicker } from './TimerPicker'
 import type { TimerDraft } from './types'
 import './timerSetups.css'
 
-type Shown = { drafts: TimerDraft[]; from: 'saved' } | { drafts: TimerDraft[]; from: 'history'; weekKey: string } | { drafts: TimerDraft[]; from: 'sheet' }
+type Shown = { drafts: TimerDraft[]; from: 'saved' | 'history' | 'sheet' }
 
 /**
  * The block's timers as big Start buttons, plus "Set timer". Before any are
  * saved, offers the timers saved on a similar block in another week, or the
  * ones implied by the trainer's text, so a timed block starts with one tap.
  */
-export function BlockTimers({ block, onResult }: { block: Block; onResult: (result: TimerResult) => void }) {
+interface Props {
+  block: Block
+  /** The timer ended: log its result (the Done screen is still showing). */
+  onResult: (result: TimerResult) => void
+  /** The timer screen closed and you're back on the exercise. */
+  onClosed: () => void
+}
+
+export function BlockTimers({ block, onResult, onClosed }: Props) {
   const { all, forBlock, saveBlock } = useTimerSetups()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [running, setRunning] = useState<TimerDraft | null>(null)
@@ -31,7 +38,7 @@ export function BlockTimers({ block, onResult }: { block: Block; onResult: (resu
     if (saved.length) return { from: 'saved', drafts: saved.map(({ id, label, config }) => ({ id, label, config })) }
     const history = suggestFromHistory(block.key, block.kind, text, all)
     if (history.length) {
-      return { from: 'history', weekKey: history[0].blockKey.split('/')[0], drafts: history.map(({ label, config }) => ({ label, config })) }
+      return { from: 'history', drafts: history.map(({ label, config }) => ({ label, config })) }
     }
     return { from: 'sheet', drafts: detectTimers(text) }
   }, [all, forBlock, block.key, block.kind, text])
@@ -40,9 +47,6 @@ export function BlockTimers({ block, onResult }: { block: Block; onResult: (resu
     unlockAudio() // must happen inside the tap for sound on iPhone
     setRunning(d)
   }
-
-  const suggestion =
-    shown.from === 'history' ? `Suggested from ${formatDate(shown.weekKey) || 'an earlier week'}` : shown.from === 'sheet' && shown.drafts.length ? 'Suggested from the sheet' : null
 
   return (
     <div className="block-timers">
@@ -58,7 +62,6 @@ export function BlockTimers({ block, onResult }: { block: Block; onResult: (resu
         </button>
       ))}
       <div className="block-timers-foot">
-        {suggestion && <span className="muted small">{suggestion}</span>}
         <button type="button" className="btn btn-ghost set-timer" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
           ⏱ {shown.from === 'saved' ? 'Edit timers' : 'Set timer'}
         </button>
@@ -78,10 +81,11 @@ export function BlockTimers({ block, onResult }: { block: Block; onResult: (resu
           <TimerScreen
             config={{ ...running.config, prep: loadGetReady(), label: `${block.label} · ${draftTitle(running)}` }}
             autoStart
-            onExit={() => setRunning(null)}
-            onDone={(result) => {
+            exitLabel="Back to exercise"
+            onDone={onResult}
+            onExit={() => {
               setRunning(null)
-              onResult(result)
+              onClosed()
             }}
           />,
           document.body,

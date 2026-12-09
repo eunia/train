@@ -11,6 +11,9 @@
  *
  * A block with none of those gets a countdown for each line that holds a
  * time, e.g. "1:00 treadmill" or ":30-1:00 Childs pose" (the lower bound).
+ * "each"/"ea" on such a line means one timer per side ("Pigeon :30 ea" ->
+ * Pigeon 1/2, Pigeon 2/2), or one per listed part
+ * ("Plank Series :20 each - Side, Side, Regular" -> three timers).
  */
 import { defaultSetCount } from '../logging/defaults'
 import type { TimerDraft } from './types'
@@ -49,12 +52,22 @@ function blockFormat(text: string): TimerDraft | undefined {
   return undefined
 }
 
+const EACH = /\(\s*(?:ea|each)\s*\)|\b(?:ea|each)\b\.?/gi
+
+const tidy = (s: string) => s.replace(/^[\s+\-–:]+|[\s\-–:,]+$/g, '').replace(/\s+/g, ' ')
+const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : '')
+
 /** "1:00 treadmill" -> "Treadmill"; ":30-1:00 Childs pose" -> "Childs pose". */
 function lineLabel(line: string, match: RegExpExecArray): string {
-  const rest = (line.slice(0, match.index) + ' ' + line.slice(match.index + match[0].length))
-    .replace(/^[\s+\-–:]+|[\s\-–:,]+$/g, '')
-    .replace(/\s+/g, ' ')
-  return rest ? rest[0].toUpperCase() + rest.slice(1) : ''
+  return capital(tidy((line.slice(0, match.index) + ' ' + line.slice(match.index + match[0].length)).replace(EACH, ' ')))
+}
+
+/** One timer per side / per listed part for an "each" line. */
+function eachTimers(label: string, duration: number): TimerDraft[] {
+  const [base, list] = label.split(/\s+[-–]\s+/, 2)
+  const parts = list?.split(',').map((p) => tidy(p)).filter(Boolean) ?? []
+  const names = parts.length >= 2 ? parts.map((p) => `${tidy(base)} · ${capital(p)}`) : [1, 2].map((n) => `${label} · ${n}/2`.trim())
+  return names.map((name) => ({ label: name.replace(/^· /, ''), config: { type: 'countdown', duration } }))
 }
 
 function lineCountdowns(text: string): TimerDraft[] {
@@ -65,7 +78,10 @@ function lineCountdowns(text: string): TimerDraft[] {
     const m = timeOnLine.exec(line)
     if (!m) continue
     const duration = secs(m[1], m[2])
-    if (duration > 0) out.push({ label: lineLabel(line, m), config: { type: 'countdown', duration } })
+    if (duration <= 0) continue
+    const label = lineLabel(line, m)
+    if (new RegExp(EACH.source, 'i').test(line)) out.push(...eachTimers(label, duration))
+    else out.push({ label, config: { type: 'countdown', duration } })
   }
   return out
 }

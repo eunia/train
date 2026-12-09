@@ -99,6 +99,14 @@ export function extractExercises(text: string): Exercise[] {
   return out
 }
 
+/** The line of a block's text for an exercise, as written: "8 Dual DB RDLs". */
+export function exerciseLine(text: string, key: string): string | undefined {
+  return text
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l && !isHeader(l) && normalizeExerciseName(l) === key)
+}
+
 function tokens(key: string): Set<string> {
   return new Set(key.split(' ').filter(Boolean))
 }
