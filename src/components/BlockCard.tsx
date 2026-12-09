@@ -60,7 +60,8 @@ export function BlockCard({ week, day, block }: { week: Week; day: Day; block: B
           </div>
         )}
 
-        <LogSection week={week} day={day} block={block} />
+        {/* Warm-ups don't get logged. */}
+        {block.kind !== 'prep' && <LogSection week={week} day={day} block={block} />}
       </div>
 
       {coachOpen && block.coachNotes && (
