@@ -1,18 +1,45 @@
 # Train
 
-React + Vite + TypeScript PWA.
+React + Vite + TypeScript PWA for following a trainer's workout sheet at the gym.
 
 ```bash
 npm install
 npm run dev       # local dev server
-npm run build     # production build in dist/
+npm run build     # production build in dist/ (also generates the service worker)
 npm run preview   # serve the build (service worker active)
+npm test          # parser unit tests
 ```
+
+## How it works
+
+- **Import sheet** opens the file picker for an `.xlsx`. The file is read on the
+  device (`src/xlsx/readXlsx.ts`, using `fflate` to unzip and the browser's
+  `DOMParser` for the XML). Nothing is uploaded.
+- `src/routine/parseRoutine.ts` turns the workbook into a routine:
+  month (tab) → week → day (Lower/Upper) → block (Prep, Main Move, Accessory,
+  Condi), each block with its text, coach notes, client notes, extra notes and
+  links. See the comment at the top of that file for the expected layout and
+  `src/routine/types.ts` for the model.
+- The routine is stored in IndexedDB (`src/storage/db.ts`), so the app works
+  offline. Every week/day/block has a stable key built from the week's start
+  date, the day name and the block kind (e.g. `2026-01-05/lower/main-move`).
+  Re-importing replaces only the routine record, so data stored against those
+  keys later (logged results) survives.
+- The service worker (`build/sw-template.js`, filled in by `build/swPlugin.ts`)
+  precaches every built file on install and versions its cache by content hash.
+
+## Tests
+
+`src/routine/parseRoutine.test.ts` runs against a small synthetic workbook
+built in memory.
+
+`src/routine/parseRoutine.realFile.test.ts` runs against a real trainer
+workbook. Real workbooks contain personal data, so they are **never committed**
+(`*.xlsx` and `test-fixtures/` are gitignored). To run those tests, copy the
+workbook to `test-fixtures/routine.xlsx` or set `TRAIN_ROUTINE_XLSX` to its
+path; without it they are skipped.
 
 ## Install on iPhone
 
 Serve the build over HTTPS, open it in Safari, then Share → **Add to Home Screen**.
 It launches full-screen (standalone) with the Train icon and dark status bar.
-
-The service worker (`public/sw.js`) only registers in production builds.
-Bump `CACHE` in it when you want clients to drop old cached files.

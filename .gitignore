@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Real routine workbooks contain personal data: never commit them
+test-fixtures/
+*.xlsx
