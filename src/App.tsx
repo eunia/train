@@ -3,6 +3,7 @@ import { ImportButton } from './components/ImportButton'
 import { WorkoutView } from './components/WorkoutView'
 import { LogsProvider } from './logging/LogsProvider'
 import type { Routine } from './routine/types'
+import { TimerSetupsProvider } from './timerSetups/TimerSetupsProvider'
 import { loadRoutine, saveRoutine } from './storage/db'
 
 type State = { status: 'loading' } | { status: 'empty' } | { status: 'ready'; routine: Routine }
@@ -35,7 +36,9 @@ export default function App() {
 
   return (
     <LogsProvider routine={state.routine}>
-      <WorkoutView key={state.routine.importedAt} routine={state.routine} onImported={onImported} />
+      <TimerSetupsProvider>
+        <WorkoutView key={state.routine.importedAt} routine={state.routine} onImported={onImported} />
+      </TimerSetupsProvider>
     </LogsProvider>
   )
 }

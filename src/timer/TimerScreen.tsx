@@ -1,16 +1,31 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatClock, formatDuration } from './format.ts'
 import type { Segment, TimerConfig, TimerSnapshot } from './types.ts'
 import { TIMER_TYPE_NAMES } from './types.ts'
 import { useTimer } from './useTimer.ts'
 import './TimerScreen.css'
 
+/** What a finished timer reports back (e.g. to prefill a workout log). */
+export interface TimerResult {
+  config: TimerConfig
+  /** Seconds from the end of the get-ready countdown to the finish. */
+  workoutSeconds: number
+  /** AMRAP only: rounds counted with the "+1 Round" button. */
+  rounds?: number
+}
+
+/** How long the "Done" screen shows before onDone fires. */
+const DONE_DELAY_MS = 1500
+
 export interface TimerScreenProps {
   config: TimerConfig
-  /** Called when the user closes the timer. */
+  /** Called when the user closes the timer with ✕ (gives up). */
   onExit?: () => void
-  /** Start immediately on mount instead of showing the Start button. Beeps
-   *  on iPhone need the start to come from a tap, so prefer the default. */
+  /** Called shortly after the timer ends, or after Finish / End. The screen
+   *  should then be closed. Without it the Done screen stays up. */
+  onDone?: (result: TimerResult) => void
+  /** Start immediately instead of showing the Start button. Call
+   *  unlockAudio() in the tap that opens the screen so beeps work on iPhone. */
   autoStart?: boolean
 }
 
@@ -18,9 +33,11 @@ function phaseLabel(config: TimerConfig, segment: Segment): string {
   if (segment.phase === 'prep') return 'Get ready'
   if (segment.phase === 'rest') return 'Rest'
   if (config.type === 'amrap' || config.type === 'for-time') return TIMER_TYPE_NAMES[config.type]
-  if (config.type === 'emom') return 'Go'
+  if (config.type === 'emom' || config.type === 'countdown') return 'Go'
   return 'Work'
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function clockSeconds(s: TimerSnapshot): number {
   return s.segment.countUp ? Math.floor(s.segmentElapsed / 1000) : Math.ceil(s.segmentRemaining / 1000)
@@ -36,6 +53,7 @@ function nextText(s: TimerSnapshot, totalRounds: number): string | null {
 function summary(config: TimerConfig, totalRounds: number, totalDuration: number, prep: number): string {
   const parts: string[] = []
   switch (config.type) {
+    case 'countdown':
     case 'amrap':
       parts.push(formatDuration(config.duration))
       break
@@ -48,20 +66,31 @@ function summary(config: TimerConfig, totalRounds: number, totalDuration: number
     default:
       parts.push(`${totalRounds} rounds`)
   }
-  if (Number.isFinite(totalDuration) && config.type !== 'amrap' && config.type !== 'for-time') parts.push(`${formatClock(totalDuration - prep)} total`)
+  if (Number.isFinite(totalDuration) && config.type !== 'amrap' && config.type !== 'countdown' && config.type !== 'for-time') parts.push(`${formatClock(totalDuration - prep)} total`)
   return parts.join(' · ')
 }
 
-export default function TimerScreen({ config, onExit, autoStart = false }: TimerScreenProps) {
-  const timer = useTimer(config)
+export default function TimerScreen({ config, onExit, onDone, autoStart = false }: TimerScreenProps) {
+  const timer = useTimer(config, { autoStart })
   const { snapshot: s, engine } = timer
   const { totalRounds, totalDuration, prepDuration } = engine.plan
 
-  const { start } = timer
+  // AMRAP round counter, tapped by the user.
+  const [rounds, setRounds] = useState(0)
+  const isAmrap = config.type === 'amrap'
+
+  const isDone = s.status === 'done'
+  const result: TimerResult = { config, workoutSeconds: Math.floor(s.workoutElapsed / 1000), rounds: isAmrap ? rounds : undefined }
+  // Latest callback and result, for the delayed hand-back below.
+  const latest = useRef({ onDone, result })
   useEffect(() => {
-    // start() is stable per config and a no-op unless idle.
-    if (autoStart) start()
-  }, [autoStart, start])
+    latest.current = { onDone, result }
+  })
+  useEffect(() => {
+    if (!isDone) return
+    const t = window.setTimeout(() => latest.current.onDone?.(latest.current.result), DONE_DELAY_MS)
+    return () => window.clearTimeout(t)
+  }, [isDone])
 
   const exit = () => {
     if ((s.status === 'running' || s.status === 'paused') && !window.confirm('End this timer?')) return
@@ -69,6 +98,7 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
   }
 
   const restart = () => {
+    setRounds(0)
     timer.reset()
     timer.start()
   }
@@ -80,6 +110,7 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
   const phase = s.status === 'idle' ? 'idle' : s.status === 'done' ? 'done' : s.segment.phase
   const warn = s.status === 'running' && !s.segment.countUp && seconds <= 3 && s.segment.duration >= 5
   const title = config.label || TIMER_TYPE_NAMES[config.type]
+  const countingRounds = isAmrap && s.segment.phase === 'work'
 
   return (
     <div className="timer" data-phase={phase} data-paused={s.status === 'paused' || undefined}>
@@ -99,7 +130,9 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
           <div className="timer-clock" data-len={formatClock(s.workoutElapsed / 1000).length}>
             {formatClock(s.workoutElapsed / 1000)}
           </div>
-          <div className="timer-sub">{totalRounds > 0 ? `${totalRounds} rounds` : 'Total time'}</div>
+          <div className="timer-sub">
+            {isAmrap ? plural(rounds, 'round') : totalRounds > 0 ? plural(totalRounds, 'round') : 'Total time'}
+          </div>
         </main>
       ) : (
         <main className="timer-main">
@@ -125,7 +158,18 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
               ? summary(config, totalRounds, totalDuration, prepDuration)
               : s.status === 'paused'
                 ? 'Paused'
-                : isForTime && Number.isFinite(s.segment.duration) && s.segment.phase === 'work'
+                : countingRounds
+                  ? (
+                      <>
+                        {plural(rounds, 'round')}
+                        {rounds > 0 && (
+                          <button type="button" className="timer-undo" onClick={() => setRounds((r) => Math.max(0, r - 1))} aria-label="Remove a round">
+                            −1
+                          </button>
+                        )}
+                      </>
+                    )
+                  : isForTime && Number.isFinite(s.segment.duration) && s.segment.phase === 'work'
                   ? `Cap ${formatClock(s.segment.duration)}`
                   : nextText(s, totalRounds)}
           </div>
@@ -141,7 +185,17 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
             Start
           </button>
         )}
-        {s.status === 'running' && (
+        {s.status === 'running' && countingRounds && (
+          <>
+            <button type="button" className="timer-btn" onClick={timer.pause}>
+              Pause
+            </button>
+            <button type="button" className="timer-btn timer-btn-primary" onClick={() => setRounds((r) => r + 1)}>
+              +1 Round
+            </button>
+          </>
+        )}
+        {s.status === 'running' && !countingRounds && (
           <>
             <button type="button" className="timer-btn timer-btn-primary" onClick={timer.pause}>
               Pause
@@ -170,7 +224,12 @@ export default function TimerScreen({ config, onExit, autoStart = false }: Timer
             </button>
           </>
         )}
-        {s.status === 'done' && (
+        {s.status === 'done' && onDone && (
+          <button type="button" className="timer-btn timer-btn-primary" onClick={() => onDone(result)}>
+            Back to card
+          </button>
+        )}
+        {s.status === 'done' && !onDone && (
           <>
             <button type="button" className="timer-btn timer-btn-primary" onClick={restart}>
               Again

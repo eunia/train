@@ -7,7 +7,7 @@ npm install
 npm run dev       # local dev server
 npm run build     # production build in dist/ (also generates the service worker)
 npm run preview   # serve the build (service worker active)
-npm test          # parser unit tests
+npm test          # unit tests
 ```
 
 ## How it works
@@ -62,24 +62,25 @@ It launches full-screen (standalone) with the Train icon and dark status bar.
 
 ## Timer
 
-`src/timer/` holds the workout timer: a framework-free engine (`engine.ts`),
-a React hook (`useTimer.ts`) and the full-screen `TimerScreen`. Start one
-from anywhere with a small config (times in seconds):
+`src/timer/` is the timer itself: a framework-free engine (`engine.ts`) that
+derives time from the clock (so it stays right when the phone locks), a React
+hook (`useTimer.ts`) and the full-screen `TimerScreen`. Types: `countdown`,
+`emom` (every X for Y), `amrap`, `work-rest`, `for-time` (stopwatch) and
+`tabata`, all from a small config in seconds; see `src/timer/types.ts`.
 
-```tsx
-import { TimerScreen } from './timer'
+`src/timerSetups/` connects it to the cards:
 
-<TimerScreen config={{ type: 'work-rest', work: 120, rest: 60, rounds: 5 }} onExit={close} />
-```
-
-Types: `amrap` (`duration`), `for-time` (optional `cap`), `emom` (`rounds`,
-`interval` default 60), `tabata` (defaults 20/10 × 8), `work-rest`
-(`work`, `rest`, `rounds`). All accept `prep` (get-ready seconds, default 10)
-and `label`. See `src/timer/types.ts`.
-
-Try it at `/timer-demo` (temporary). To open the dev server on a phone on the
-same Wi-Fi: `npm run dev -- --host`, then visit the Network URL it prints.
-
-```bash
-npm test          # includes the timer engine tests
-```
+- Each card shows its timers as big Start buttons, with **Set timer** to open
+  a picker (types, mm:ss steppers and presets; several named timers per
+  block). Starting a timer runs the get-ready countdown (10 s, or 5 / 3 from
+  the picker) and returns to the card when it ends.
+- Before a block has saved timers, it offers the timers saved on a similar
+  block in another week (same timing line, or mostly the same exercises), or
+  else the ones implied by the trainer's text (`detect.ts`: "Every 2:00 X
+  8:00", "EMOM 6", "AMRAP12", "2:00 on/ 1:00 off", "for time", and timed lines
+  like "1:00 treadmill").
+- Setups are stored on the phone per stable block key (IndexedDB
+  `train-data`/`timerSetups`), so they survive re-importing the sheet, and are
+  included in the backup.
+- When an AMRAP ends, the rounds counted with **+1 Round** go into the log's
+  Rounds field; a stopwatch's time goes into Time. Both stay editable.

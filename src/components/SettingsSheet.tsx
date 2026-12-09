@@ -3,6 +3,7 @@ import { BackupError, makeBackup, mergeRecords, parseBackup } from '../logging/b
 import { useLogs } from '../logging/logsContext'
 import { localIsoDate } from '../routine/select'
 import type { Routine } from '../routine/types'
+import { useTimerSetups } from '../timerSetups/context'
 import { loadLogs, loadTimerSetups, saveLogs, saveTimerSetups } from '../storage/dataDb'
 import { ImportButton } from './ImportButton'
 import { Sheet } from './Sheet'
@@ -16,6 +17,7 @@ interface Props {
 
 export function SettingsSheet({ routine, onImported, onClose }: Props) {
   const { flush, reload, logs } = useLogs()
+  const timerSetups = useTimerSetups()
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string>()
 
@@ -44,6 +46,7 @@ export function SettingsSheet({ routine, onImported, onClose }: Props) {
       await saveLogs(logsMerge.toWrite)
       await saveTimerSetups(timerMerge.toWrite)
       await reload()
+      await timerSetups.reload()
       const msg = `Restored: ${logsMerge.added} new and ${logsMerge.updated} updated logs, ${timerMerge.added + timerMerge.updated} timer setups. ${logsMerge.unchanged + timerMerge.unchanged} already up to date.`
       setMessage(msg)
       showToast('Backup restored')
