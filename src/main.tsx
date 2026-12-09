@@ -2,10 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { TimerDemoRoute } from './timer-demo/route.tsx'
+
+// TEMPORARY: /timer-demo. Remove with src/timer-demo.
+const isTimerDemo = /^\/timer-demo\/?$/.test(location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {isTimerDemo ? <TimerDemoRoute /> : <App />}
   </StrictMode>,
 )
 
