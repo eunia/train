@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { draftLog, editLog } from '../logging/draft'
 import { findLastTime, snapshotBlock } from '../logging/history'
 import { useLogs } from '../logging/logsContext'
@@ -9,7 +9,6 @@ import { logChangeFor } from '../timerSetups/result'
 import { FormattedText } from './FormattedText'
 import { LastTime } from './LastTime'
 import { LogSection } from './LogSection'
-import { Sheet } from './Sheet'
 import { showToast } from './toast'
 
 function LinkedNote({ note }: { note: Note }) {
@@ -23,7 +22,6 @@ function LinkedNote({ note }: { note: Note }) {
 }
 
 export function BlockCard({ week, day, block }: { week: Week; day: Day; block: Block }) {
-  const [coachOpen, setCoachOpen] = useState(false)
   const { history, updateLog } = useLogs()
   const lastTime = useMemo(
     () => findLastTime({ ...snapshotBlock(week, day, block), blockKey: block.key }, history),
@@ -31,17 +29,24 @@ export function BlockCard({ week, day, block }: { week: Week; day: Day; block: B
   )
   const logged = block.kind !== 'prep' // warm-ups don't get logged
 
-  // A finished timer fills in the log (AMRAP rounds, stopwatch time); still editable.
+  // A finished timer fills in the log right away (AMRAP rounds, stopwatch time); still editable.
+  // The "Logged ..." message shows once you're back on the exercise.
+  const loggedMessage = useRef<string>(undefined)
   const onTimerResult = (result: TimerResult) => {
     const filled = logged ? logChangeFor(result) : undefined
     if (!filled) return
     const snapshot = snapshotBlock(week, day, block)
     updateLog(block.key, (prev) => editLog(prev, draftLog(block, snapshot), snapshot, filled.change))
-    showToast(filled.message)
+    loggedMessage.current = filled.message
+  }
+  const onTimerClosed = () => {
+    const message = loggedMessage.current
+    loggedMessage.current = undefined
+    if (!message) return
+    showToast(message)
     requestAnimationFrame(() => document.getElementById(`${block.key}-log`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  const coachLinks = block.links.filter((l) => l.source === 'coach' && l.url !== block.coachNotes?.link)
   const clientParts = [block.clientNotes, ...block.extraNotes].filter((n): n is Note => !!n)
 
   return (
@@ -56,18 +61,12 @@ export function BlockCard({ week, day, block }: { week: Week; day: Day; block: B
           <p className="muted">Nothing in the sheet for this block.</p>
         )}
 
-        <BlockTimers block={block} onResult={onTimerResult} />
+        <BlockTimers block={block} onResult={onTimerResult} onClosed={onTimerClosed} />
 
         {block.content.link && (
           <a className="btn btn-secondary card-video" href={block.content.link} target="_blank" rel="noopener noreferrer">
             ▶ Watch video
           </a>
-        )}
-
-        {block.coachNotes && (
-          <button type="button" className="btn btn-secondary coach-btn" onClick={() => setCoachOpen(true)}>
-            Coach notes{block.coachNotes.link || coachLinks.length ? ' ▶' : ''}
-          </button>
         )}
 
         {clientParts.length > 0 && (
@@ -81,17 +80,6 @@ export function BlockCard({ week, day, block }: { week: Week; day: Day; block: B
 
         {logged && <LogSection week={week} day={day} block={block} />}
       </div>
-
-      {coachOpen && block.coachNotes && (
-        <Sheet title={`Coach notes · ${block.label}`} onClose={() => setCoachOpen(false)}>
-          <div className="coach-note">
-            <LinkedNote note={block.coachNotes} />
-            {coachLinks.map((l, i) => (
-              <LinkedNote key={i} note={{ text: l.label, link: l.url }} />
-            ))}
-          </div>
-        </Sheet>
-      )}
     </section>
   )
 }

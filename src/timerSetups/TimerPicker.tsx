@@ -21,7 +21,8 @@ function ConfigFields({ config, onChange }: { config: SetupConfig; onChange: (c:
           <CountStepper
             label="For"
             value={config.rounds}
-            display={`${formatClock(interval * config.rounds)} · ${config.rounds}×`}
+            display={formatClock(interval * config.rounds)}
+            sub={`${config.rounds} round${config.rounds === 1 ? '' : 's'}`}
             onChange={(rounds) => onChange({ ...config, rounds })}
           />
         </>
@@ -128,7 +129,7 @@ export function TimerPicker({ title, initial, onSave, onClose }: Props) {
           + Add {drafts.length ? 'another ' : ''}timer
         </button>
 
-        <div className="tstep-row tpicker-ready">
+        <div className="tpicker-ready">
           <span className="tstep-label">Get ready</span>
           <div className="segmented" role="radiogroup" aria-label="Get-ready countdown">
             {GET_READY_OPTIONS.map((v) => (

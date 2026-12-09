@@ -143,3 +143,12 @@ describe('backup merge', () => {
     expect(() => parseBackup('nope')).toThrow()
   })
 })
+
+describe('exerciseLine', () => {
+  it('finds the exercise line as written', async () => {
+    const { exerciseLine, normalizeExerciseName } = await import('./exercise')
+    const text = 'Every 2:00 X 8:00 (4 sets)\n8 Dual DB RDLs\n+ :30 Wall Sit'
+    expect(exerciseLine(text, normalizeExerciseName('6 DB RDL'))).toBe('8 Dual DB RDLs')
+    expect(exerciseLine(text, 'bench press')).toBeUndefined()
+  })
+})

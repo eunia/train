@@ -41,8 +41,19 @@ describe('detectTimers', () => {
       'Treadmill: 1:00',
       'Childs pose: 0:30',
     ])
-    expect(summary('Plank Series :20 each - Side, Side, Regular')).toEqual(['Plank Series - Side, Side, Regular: 0:20'])
+    expect(summary('Plank Series :20 each - Side, Side, Regular')).toEqual([
+      'Plank Series · Side: 0:20',
+      'Plank Series · Side: 0:20',
+      'Plank Series · Regular: 0:20',
+    ])
     expect(summary('Pigeon L :30\nPigeon R :30')).toEqual(['Pigeon L: 0:30', 'Pigeon R: 0:30'])
+  })
+
+  test('"each" / "ea" makes one timer per side', () => {
+    expect(summary('Pigeon Stretch :30 each')).toEqual(['Pigeon Stretch · 1/2: 0:30', 'Pigeon Stretch · 2/2: 0:30'])
+    expect(summary(':30 Pigeon (ea)\n1:00 Bike')).toEqual(['Pigeon · 1/2: 0:30', 'Pigeon · 2/2: 0:30', 'Bike: 1:00'])
+    // "each" in an Every/AMRAP block is about reps, not extra timers.
+    expect(summary('Every 2:00 X 8:00 (4 sets)\n5 Dual DB Reverse Lunges (ea)\n+ :30 Wall Sit')).toEqual(['Every 2:00 for 8:00'])
   })
 
   test('untimed blocks have none', () => {
