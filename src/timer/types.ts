@@ -2,6 +2,7 @@
 // anything else) passes to start a timer. All times are in seconds.
 //
 //   { type: 'work-rest', work: 120, rest: 60, rounds: 5 }
+//   { type: 'countdown', duration: 30 }
 //   { type: 'amrap', duration: 720 }
 //   { type: 'for-time', cap: 900 }
 //   { type: 'emom', rounds: 10 }            // interval defaults to 60
@@ -12,6 +13,12 @@ interface CommonOptions {
   prep?: number
   /** Optional title shown on the timer screen (e.g. the card's name). */
   label?: string
+}
+
+/** A plain countdown, e.g. a 0:30 hold. */
+export interface CountdownConfig extends CommonOptions {
+  type: 'countdown'
+  duration: number
 }
 
 /** Count down a single block of time: as many rounds as possible. */
@@ -49,15 +56,16 @@ export interface WorkRestConfig extends CommonOptions {
   rounds: number
 }
 
-export type TimerConfig = AmrapConfig | ForTimeConfig | EmomConfig | TabataConfig | WorkRestConfig
+export type TimerConfig = CountdownConfig | AmrapConfig | ForTimeConfig | EmomConfig | TabataConfig | WorkRestConfig
 
 export type TimerType = TimerConfig['type']
 
-export const TIMER_TYPES: readonly TimerType[] = ['amrap', 'for-time', 'emom', 'tabata', 'work-rest']
+export const TIMER_TYPES: readonly TimerType[] = ['countdown', 'amrap', 'for-time', 'emom', 'tabata', 'work-rest']
 
 export const TIMER_TYPE_NAMES: Record<TimerType, string> = {
+  countdown: 'Countdown',
   amrap: 'AMRAP',
-  'for-time': 'For Time',
+  'for-time': 'Stopwatch',
   emom: 'EMOM',
   tabata: 'Tabata',
   'work-rest': 'Work / Rest',

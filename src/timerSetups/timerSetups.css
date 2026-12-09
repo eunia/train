@@ -1,0 +1,78 @@
+/* ---------- timers on a card ---------- */
+.block-timers { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem; }
+
+.timer-start {
+  justify-content: flex-start;
+  gap: 0.9rem;
+  min-height: 72px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 18px;
+  border-color: var(--accent);
+  background: rgba(34, 197, 94, 0.14);
+  text-align: left;
+}
+.timer-start:active { background: rgba(34, 197, 94, 0.28); }
+.timer-start-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #04130a;
+  font-size: 1.1rem;
+  padding-left: 3px;
+}
+.timer-start-text { display: flex; flex-direction: column; min-width: 0; }
+.timer-start-title { font-size: 1.25rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timer-start-sub { font-size: 1rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.block-timers-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; }
+.set-timer { margin-left: auto; min-height: 44px; }
+
+/* ---------- picker sheet ---------- */
+.tpicker { display: flex; flex-direction: column; gap: 1rem; }
+.tedit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.tedit-head { display: flex; align-items: center; gap: 0.6rem; }
+.tedit-num { font-weight: 700; }
+.tedit-head .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tedit-types { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tedit-label { width: 100%; }
+
+.tstep { display: flex; flex-direction: column; gap: 0.5rem; }
+.tstep-row { display: flex; align-items: center; gap: 0.5rem; }
+.tstep-label { width: 4.5rem; flex: none; color: var(--muted); font-weight: 600; }
+.tstep-btn {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: inherit;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.tstep-btn:disabled { opacity: 0.35; }
+.tstep-value {
+  flex: 1;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tstep-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; padding-left: 5rem; }
+.tstep-presets .chip { font-variant-numeric: tabular-nums; }
+.small-btn { align-self: flex-start; min-height: 40px; }
+
+.tpicker-ready .segmented { flex: 1; }
+.tpicker-save { width: 100%; }
+.tpicker-ready .tstep-label { width: auto; white-space: nowrap; }

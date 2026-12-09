@@ -149,3 +149,15 @@
   .timer-clock[data-len='8'] { font-size: min(16vw, 40vh); }
   .timer-btn { min-height: 3.25rem; }
 }
+
+.timer-undo {
+  margin-left: 12px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  vertical-align: middle;
+}

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { defaultFields, defaultSetCount } from '../logging/defaults'
+import { draftLog, editLog } from '../logging/draft'
 import { formatLogForSheet, normalizeTime } from '../logging/format'
 import { snapshotBlock } from '../logging/history'
 import { useLogs } from '../logging/logsContext'
@@ -30,35 +30,12 @@ export function LogSection({ week, day, block }: Props) {
   const snapshot = useMemo(() => snapshotBlock(week, day, block), [week, day, block])
   const exerciseKey = snapshot.exerciseKeys[0]
 
-  // What the form shows before anything is typed. Nothing is stored until the first edit.
-  const draft = useMemo<BlockLog>(() => {
-    const unit = preferredUnit(exerciseKey)
-    return {
-      blockKey: block.key,
-      date: '',
-      sets: Array.from({ length: defaultSetCount(block.content.text) }, () => ({ weight: '', unit, reps: '' })),
-      fields: defaultFields(block.content.text),
-      time: '',
-      rounds: '',
-      extraReps: '',
-      distance: '',
-      result: '',
-      notes: '',
-      block: snapshot,
-      createdAt: '',
-      updatedAt: '',
-    }
-  }, [block.key, block.content.text, exerciseKey, snapshot])
+  const draft = useMemo(() => draftLog(block, snapshot), [block, snapshot])
 
   const log = saved ?? draft
   const today = localIsoDate()
 
-  const edit = (change: (l: BlockLog) => Partial<BlockLog>) =>
-    updateLog(block.key, (prev) => {
-      const base = prev ?? { ...draft, date: localIsoDate(), createdAt: new Date().toISOString() }
-      // Keep the snapshot current with the latest import.
-      return { ...base, ...change(base), block: snapshot, updatedAt: new Date().toISOString() }
-    })
+  const edit = (change: (l: BlockLog) => Partial<BlockLog>) => updateLog(block.key, (prev) => editLog(prev, draft, snapshot, change))
 
   const editSet = (i: number, patch: Partial<SetEntry>) =>
     edit((l) => ({ sets: l.sets.map((s, j) => (j === i ? { ...s, ...patch } : s)) }))
@@ -90,7 +67,7 @@ export function LogSection({ week, day, block }: Props) {
   const id = (name: string) => `${block.key}-${name}`
 
   return (
-    <div className="log">
+    <div className="log" id={id('log')}>
       <div className="log-head">
         <h3>Log</h3>
         <label className="log-date">

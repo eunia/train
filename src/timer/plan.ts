@@ -33,6 +33,7 @@ export function buildPlan(config: TimerConfig): TimerPlan {
   let totalRounds = 0
 
   switch (config.type) {
+    case 'countdown':
     case 'amrap':
       body = [{ phase: 'work', duration: seconds(config.duration, NaN, 'duration'), round: 1, countUp: false }]
       break

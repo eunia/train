@@ -27,12 +27,14 @@ export interface TimerControls {
 /**
  * Runs a TimerEngine for a config, re-rendering every animation frame while
  * running and playing beeps / keeping the screen on as needed. A new config
- * (compared by value) gives a fresh timer.
+ * (compared by value) gives a fresh timer. With autoStart, call unlockAudio()
+ * in the tap that opens the timer, so beeps work on iPhone.
  */
-export function useTimer(config: TimerConfig): TimerControls {
+export function useTimer(config: TimerConfig, options: { autoStart?: boolean } = {}): TimerControls {
   const key = JSON.stringify(config)
-  const [current, setCurrent] = useState(() => fresh(key))
-  if (current.key !== key) setCurrent(fresh(key)) // config changed: new timer
+  const autoStart = !!options.autoStart
+  const [current, setCurrent] = useState(() => fresh(key, autoStart))
+  if (current.key !== key) setCurrent(fresh(key, autoStart)) // config changed: new timer
   const { engine, snapshot } = current
   const setSnapshot = useCallback((next: TimerSnapshot) => setCurrent((c) => (c.engine === engine ? { ...c, snapshot: next } : c)), [engine])
 
@@ -89,7 +91,9 @@ export function useTimer(config: TimerConfig): TimerControls {
   return { ...actions, snapshot, engine }
 }
 
-function fresh(key: string) {
+/** A new engine; started right away (no idle frame) when autoStart is set. */
+function fresh(key: string, autoStart: boolean) {
   const engine = new TimerEngine(JSON.parse(key) as TimerConfig)
+  if (autoStart) engine.start()
   return { key, engine, snapshot: engine.snapshot() }
 }

@@ -195,3 +195,10 @@ describe('TimerEngine events', () => {
     assert.deepEqual(e.tick().events, [])
   })
 })
+
+describe('countdown', () => {
+  test('is a single countdown segment', () => {
+    assert.deepEqual(phases({ type: 'countdown', duration: 30, prep: 3 }), ['prep0:3', 'work1:30'])
+    assert.throws(() => buildPlan({ type: 'countdown', duration: 0 }), RangeError)
+  })
+})
