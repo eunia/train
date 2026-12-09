@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b0d10"/>
+  <text x="256" y="256" dy="0.35em" text-anchor="middle"
+        font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif"
+        font-weight="800" font-size="300" fill="#f4f4f5">T</text>
+  <rect x="146" y="392" width="220" height="20" rx="10" fill="#22c55e"/>
+</svg>
