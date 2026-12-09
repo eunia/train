@@ -1,6 +1,10 @@
-import { useState } from 'react'
-import type { Block, Note } from '../routine/types'
+import { useMemo, useState } from 'react'
+import { findLastTime, snapshotBlock } from '../logging/history'
+import { useLogs } from '../logging/logsContext'
+import type { Block, Day, Note, Week } from '../routine/types'
 import { FormattedText } from './FormattedText'
+import { LastTime } from './LastTime'
+import { LogSection } from './LogSection'
 import { Sheet } from './Sheet'
 
 function LinkedNote({ note }: { note: Note }) {
@@ -13,8 +17,13 @@ function LinkedNote({ note }: { note: Note }) {
   )
 }
 
-export function BlockCard({ block }: { block: Block }) {
+export function BlockCard({ week, day, block }: { week: Week; day: Day; block: Block }) {
   const [coachOpen, setCoachOpen] = useState(false)
+  const { history } = useLogs()
+  const lastTime = useMemo(
+    () => findLastTime({ ...snapshotBlock(week, day, block), blockKey: block.key }, history),
+    [week, day, block, history],
+  )
   const coachLinks = block.links.filter((l) => l.source === 'coach' && l.url !== block.coachNotes?.link)
   const clientParts = [block.clientNotes, ...block.extraNotes].filter((n): n is Note => !!n)
 
@@ -22,6 +31,7 @@ export function BlockCard({ block }: { block: Block }) {
     <section className="card" aria-label={block.label}>
       <div className="card-scroll">
         <h2 className="card-label">{block.label}</h2>
+        <LastTime value={lastTime} />
 
         {block.content.text ? (
           <FormattedText text={block.content.text} className="workout-text" />
@@ -43,12 +53,15 @@ export function BlockCard({ block }: { block: Block }) {
 
         {clientParts.length > 0 && (
           <div className="client-notes">
-            <h3>Client notes</h3>
+            <h3>Client notes (sheet)</h3>
             {clientParts.map((n, i) => (
               <LinkedNote key={i} note={n} />
             ))}
           </div>
         )}
+
+        {/* Warm-ups don't get logged. */}
+        {block.kind !== 'prep' && <LogSection week={week} day={day} block={block} />}
       </div>
 
       {coachOpen && block.coachNotes && (

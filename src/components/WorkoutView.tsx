@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { copyText } from '../logging/clipboard'
+import { formatWorkoutForSheet } from '../logging/format'
+import { useLogs } from '../logging/logsContext'
 import { findDay, findWeek, localIsoDate, mostRecentWeek } from '../routine/select'
 import type { Routine, Week } from '../routine/types'
 import { loadViewState, saveViewState } from '../storage/viewState'
 import { BlockCard } from './BlockCard'
+import { SettingsSheet } from './SettingsSheet'
+import { Toast } from './Toast'
+import { showToast } from './toast'
 import { formatDate } from '../routine/format'
 import { WeekPicker } from './WeekPicker'
 
@@ -22,6 +28,8 @@ function initialView(routine: Routine) {
 export function WorkoutView({ routine, onImported }: Props) {
   const [view, setView] = useState(() => initialView(routine))
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const { logs } = useLogs()
   const track = useRef<HTMLDivElement>(null)
 
   const week: Week = findWeek(routine, view.weekKey) ?? mostRecentWeek(routine, localIsoDate())!
@@ -52,17 +60,37 @@ export function WorkoutView({ routine, onImported }: Props) {
     const w = mostRecentWeek(next, localIsoDate())!
     setView({ weekKey: w.key, dayName: findDay(w, view.dayName)?.name, blockIndex: 0 })
     setPickerOpen(false)
+    setSettingsOpen(false)
+  }
+
+  const copyWorkout = async () => {
+    if (!day) return
+    const title = `${day.name} · ${week.month} Week ${week.number}${week.startDate ? ` (${formatDate(week.startDate)})` : ''}`
+    const text = formatWorkoutForSheet(
+      title,
+      day.blocks.map((b) => ({ label: b.label, log: logs.get(b.key) })),
+    )
+    if (!text) return showToast('Nothing logged for this day yet')
+    showToast((await copyText(text)) ? 'Workout copied' : 'Could not copy')
   }
 
   return (
     <div className="workout">
       <header className="topbar">
-        <button type="button" className="week-button" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
-          <span className="week-title">
-            {week.month} · Week {week.number}
-          </span>
-          <span className="week-date">{formatDate(week.startDate)} ▾</span>
-        </button>
+        <div className="topbar-row">
+          <button type="button" className="week-button" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+            <span className="week-title">
+              {week.month} · Week {week.number}
+            </span>
+            <span className="week-date">{formatDate(week.startDate)} ▾</span>
+          </button>
+          <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+            </svg>
+          </button>
+        </div>
         <div className="segmented" role="tablist" aria-label="Day">
           {week.days.map((d) => (
             <button
@@ -85,9 +113,7 @@ export function WorkoutView({ routine, onImported }: Props) {
       </header>
 
       <div className="track" ref={track} onScroll={onScroll}>
-        {blocks.map((b) => (
-          <BlockCard key={b.key} block={b} />
-        ))}
+        {day && blocks.map((b) => <BlockCard key={b.key} week={week} day={day} block={b} />)}
       </div>
 
       <footer className="bottombar">
@@ -107,9 +133,12 @@ export function WorkoutView({ routine, onImported }: Props) {
         <div className="actions">
           {week.playlist?.link && (
             <a className="btn btn-secondary" href={week.playlist.link} target="_blank" rel="noopener noreferrer">
-              ▶ Video library
+              ▶ Videos
             </a>
           )}
+          <button type="button" className="btn btn-secondary" onClick={copyWorkout} aria-label="Copy whole workout">
+            Copy workout
+          </button>
           <a className="btn btn-spotify" href="spotify:" aria-label="Open Spotify">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <circle cx="12" cy="12" r="12" fill="#1ed760" />
@@ -124,6 +153,12 @@ export function WorkoutView({ routine, onImported }: Props) {
           </a>
         </div>
       </footer>
+
+      {settingsOpen && (
+        <SettingsSheet routine={routine} onImported={handleImported} onClose={() => setSettingsOpen(false)} />
+      )}
+
+      <Toast />
 
       {pickerOpen && (
         <WeekPicker
