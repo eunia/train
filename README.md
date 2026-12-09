@@ -28,6 +28,22 @@ npm test          # parser unit tests
 - The service worker (`build/sw-template.js`, filled in by `build/swPlugin.ts`)
   precaches every built file on install and versions its cache by content hash.
 
+## Logging
+
+- Each card has a **Log** section: set rows (weight with lb/kg, reps), optional
+  time / rounds+reps / distance / result fields, notes, and **Copy for sheet**.
+  Row count defaults from the text ("(4 sets)", "3 Rounds", "Every 2:00 X 8:00").
+- Logs live in a separate IndexedDB database, `train-data` (`src/storage/dataDb.ts`),
+  keyed by the stable block key, with a snapshot of the block. Importing a sheet
+  never touches it. Changes are saved as you type, with a localStorage
+  write-ahead journal so nothing is lost if the app is killed mid-save.
+- **Last time** (`src/logging/history.ts`) matches by normalised exercise name
+  (`src/logging/exercise.ts`): app logs first, then the sheet's Client Notes,
+  then Coach Notes cells that are only numbers. No exact match → closest one,
+  labelled "similar".
+- **Settings → Export/Import backup**: JSON of all logs and timer setups
+  (`timerSetups` store), merged by key on import, newest wins.
+
 ## Tests
 
 `src/routine/parseRoutine.test.ts` runs against a small synthetic workbook

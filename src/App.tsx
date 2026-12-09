@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ImportButton } from './components/ImportButton'
 import { WorkoutView } from './components/WorkoutView'
+import { LogsProvider } from './logging/LogsProvider'
 import type { Routine } from './routine/types'
 import { loadRoutine, saveRoutine } from './storage/db'
 
@@ -32,5 +33,9 @@ export default function App() {
     )
   }
 
-  return <WorkoutView key={state.routine.importedAt} routine={state.routine} onImported={onImported} />
+  return (
+    <LogsProvider routine={state.routine}>
+      <WorkoutView key={state.routine.importedAt} routine={state.routine} onImported={onImported} />
+    </LogsProvider>
+  )
 }
