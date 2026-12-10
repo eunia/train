@@ -152,3 +152,11 @@ describe('exerciseLine', () => {
     expect(exerciseLine(text, 'bench press')).toBeUndefined()
   })
 })
+
+describe('formatSets with planned reps', () => {
+  it('leaves out sets that only have the planned reps once weights are being entered', () => {
+    const s = (weight: string, reps: string) => ({ weight, unit: 'lb' as const, reps })
+    expect(formatSets([s('15', '6'), s('20', '6'), s('', '6'), s('', '6')])).toBe('15, 20')
+    expect(formatSets([s('', '10'), s('', '10')])).toBe('10, 10')
+  })
+})

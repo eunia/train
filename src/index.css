@@ -322,30 +322,7 @@ a { color: inherit; }
 .num-input { flex: 1; width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
 .num-input:focus, .text-input:focus, .notes textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
 .num-input::placeholder, .text-input::placeholder { color: #5b6270; font-size: 1.05rem; }
-.unit-btn {
-  flex: none;
-  width: 52px;
-  min-height: 54px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--accent);
-  cursor: pointer;
-}
 .times { color: var(--muted); font-size: 1.2rem; flex: none; }
-.remove-btn {
-  flex: none;
-  width: 40px;
-  min-height: 54px;
-  border: none;
-  background: none;
-  color: #6b7280;
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-.add-set { align-self: stretch; min-height: 52px; }
 
 .field-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip {
@@ -443,3 +420,89 @@ a { color: inherit; }
 .home-day-name { font-size: 2rem; font-weight: 800; }
 .home-day-sub { color: var(--accent); font-weight: 600; }
 .home-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* ---------- log: tap-to-edit sets ---------- */
+.set-btn {
+  min-height: 54px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  min-width: 0;
+}
+.set-weight { flex: 3; }
+.set-reps { flex: 2; }
+.set-btn.is-empty { color: #5b6270; font-size: 1.05rem; font-weight: 600; border-style: dashed; }
+.set-unit { margin-left: 0.25rem; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.copy-icon { width: 40px; height: 40px; background: var(--surface-2); }
+.log-more-btn { align-self: flex-start; min-height: 40px; color: var(--muted); }
+.log-more { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; border-radius: 12px; background: var(--surface-2); }
+.log-more-sets { display: flex; gap: 0.5rem; }
+.log-more-sets .btn { flex: 1; min-height: 46px; }
+
+/* set sheet */
+.setsheet { display: flex; flex-direction: column; gap: 1rem; }
+.setsheet-guesses { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.weight-chip { min-height: 48px; padding: 0 1rem; font-size: 1.2rem; font-variant-numeric: tabular-nums; border-style: solid; color: var(--fg); }
+.weight-chip-unit { margin-left: 0.2rem; font-size: 0.8rem; color: var(--muted); }
+.setsheet-wheels { display: grid; grid-template-columns: 3fr 2fr; gap: 0.75rem; }
+.setsheet-col { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.setsheet-col-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; color: var(--muted); font-weight: 700; }
+.unit-toggle {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.setsheet-next { min-height: 56px; font-size: 1.15rem; }
+
+/* number wheel: 5 rows of 48px, the middle row is the value */
+.wheel { position: relative; height: 240px; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.wheel::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 96px;
+  height: 48px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  pointer-events: none;
+}
+.wheel-scroll {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding: 96px 0;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.wheel-scroll::-webkit-scrollbar { display: none; }
+.wheel-item {
+  display: block;
+  width: 100%;
+  height: 48px;
+  scroll-snap-align: center;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.wheel-item.is-center { color: var(--fg); font-size: 1.6rem; font-weight: 700; }

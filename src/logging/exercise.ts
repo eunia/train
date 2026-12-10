@@ -40,7 +40,7 @@ const IGNORED_WORDS = new Set([
   'a', 'the', 'and',
 ])
 
-function isHeader(line: string): boolean {
+export function isHeader(line: string): boolean {
   return HEADER_PATTERNS.some((p) => p.test(line))
 }
 

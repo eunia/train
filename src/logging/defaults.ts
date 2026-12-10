@@ -1,3 +1,4 @@
+import { isHeader } from './exercise'
 import type { OptionalField } from './types'
 
 const MAX_DEFAULT_ROWS = 12
@@ -28,4 +29,19 @@ export function defaultFields(text: string): OptionalField[] {
   if (/\bamrap/i.test(text)) fields.push('rounds')
   if (/\bfor time\b/i.test(text)) fields.push('time')
   return fields
+}
+
+/**
+ * Planned reps for the block's main exercise: the count at the start of the
+ * first exercise line ("6 Dual DB RDLs" -> 6, "Min 1: 5 DB Bench" -> 5,
+ * "8-10 Rows" -> 8). Not for distances, calories or times ("300m Row", ":30 Plank").
+ */
+export function plannedReps(text: string): number | undefined {
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line || isHeader(line)) continue
+    const m = /^\+?\s*(?:min\s*\d+\s*:\s*)?(\d+)(?:\s*-\s*\d+)?(?![\d:.])(?!\s*(?:m|cal|cals|sec|secs|s|min|mins)\b)\s+(?:x\s+)?[a-z]/i.exec(line)
+    if (m) return Number(m[1])
+  }
+  return undefined
 }

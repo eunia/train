@@ -78,7 +78,7 @@ export function BlockCard({ week, day, block }: { week: Week; day: Day; block: B
           </div>
         )}
 
-        {logged && <LogSection week={week} day={day} block={block} />}
+        {logged && <LogSection week={week} day={day} block={block} lastTime={lastTime} />}
       </div>
     </section>
   )

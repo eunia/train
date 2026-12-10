@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { draftLog, editLog } from '../logging/draft'
 import { formatLogForSheet, normalizeTime } from '../logging/format'
 import { snapshotBlock } from '../logging/history'
@@ -8,6 +8,9 @@ import type { BlockLog, OptionalField, SetEntry } from '../logging/types'
 import { preferredUnit, rememberUnit } from '../logging/unitPrefs'
 import { localIsoDate } from '../routine/select'
 import type { Block, Day, Week } from '../routine/types'
+import type { LastTime } from '../logging/history'
+import { weightsFromText } from '../logging/weights'
+import { SetSheet } from './SetSheet'
 import { showToast } from './toast'
 
 const FIELD_LABELS: Record<OptionalField, string> = {
@@ -22,9 +25,11 @@ interface Props {
   week: Week
   day: Day
   block: Block
+  /** Last time for this exercise, for weight guesses. */
+  lastTime?: LastTime
 }
 
-export function LogSection({ week, day, block }: Props) {
+export function LogSection({ week, day, block, lastTime }: Props) {
   const { logs, updateLog } = useLogs()
   const saved = logs.get(block.key)
   const snapshot = useMemo(() => snapshotBlock(week, day, block), [week, day, block])
@@ -34,6 +39,16 @@ export function LogSection({ week, day, block }: Props) {
 
   const log = saved ?? draft
   const today = localIsoDate()
+  const [editing, setEditing] = useState<number | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  // Last time's weights for this exercise, one per set where known.
+  const lastWeights = useMemo(() => {
+    if (!lastTime) return []
+    const { entry } = lastTime
+    if (entry.source === 'log') return (logs.get(entry.blockKey)?.sets ?? []).map((s) => s.weight.trim()).filter(Boolean)
+    return weightsFromText(entry.text)
+  }, [lastTime, logs])
 
   const edit = (change: (l: BlockLog) => Partial<BlockLog>) => updateLog(block.key, (prev) => editLog(prev, draft, snapshot, change))
 
@@ -46,10 +61,9 @@ export function LogSection({ week, day, block }: Props) {
       return { sets: [...l.sets, { weight: '', unit: last?.unit ?? preferredUnit(exerciseKey), reps: '' }] }
     })
 
-  const removeSet = (i: number) => edit((l) => ({ sets: l.sets.filter((_, j) => j !== i) }))
+  const removeLastSet = () => edit((l) => ({ sets: l.sets.slice(0, -1) }))
 
-  const toggleUnit = (i: number) => {
-    const unit = log.sets[i].unit === 'lb' ? 'kg' : 'lb'
+  const setUnit = (i: number, unit: SetEntry['unit']) => {
     rememberUnit(exerciseKey, unit)
     editSet(i, { unit })
   }
@@ -60,7 +74,7 @@ export function LogSection({ week, day, block }: Props) {
   const copy = async () => {
     const text = formatLogForSheet(log)
     if (!text) return showToast('Nothing logged yet')
-    showToast((await copyText(text)) ? 'Copied for sheet' : 'Could not copy')
+    showToast((await copyText(text)) ? 'Copied for the sheet' : 'Could not copy')
   }
 
   const on = (f: OptionalField) => log.fields.includes(f)
@@ -70,10 +84,12 @@ export function LogSection({ week, day, block }: Props) {
     <div className="log" id={id('log')}>
       <div className="log-head">
         <h3>Log</h3>
-        <label className="log-date">
-          <span className="muted">Done</span>
-          <input type="date" value={log.date || today} onChange={(e) => e.target.value && edit(() => ({ date: e.target.value }))} />
-        </label>
+        <button type="button" className="icon-btn copy-icon" onClick={copy} aria-label="Copy for the sheet">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="12" height="12" rx="2" />
+            <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+          </svg>
+        </button>
       </div>
 
       <ol className="sets">
@@ -82,51 +98,35 @@ export function LogSection({ week, day, block }: Props) {
             <span className="set-num" aria-hidden="true">
               {i + 1}
             </span>
-            <input
-              className="num-input"
-              inputMode="decimal"
-              enterKeyHint="next"
-              autoComplete="off"
-              placeholder="wt"
-              aria-label={`Set ${i + 1} weight`}
-              value={s.weight}
-              onChange={(e) => editSet(i, { weight: e.target.value })}
-            />
-            <button type="button" className="unit-btn" onClick={() => toggleUnit(i)} aria-label={`Set ${i + 1} unit, ${s.unit}. Tap to switch`}>
-              {s.unit}
+            <button
+              type="button"
+              className={`set-btn set-weight${s.weight ? '' : ' is-empty'}`}
+              onClick={() => setEditing(i)}
+              aria-label={`Set ${i + 1} weight${s.weight ? `, ${s.weight} ${s.unit}` : ', not set'}`}
+            >
+              {s.weight ? (
+                <>
+                  {s.weight}
+                  <span className="set-unit">{s.unit}</span>
+                </>
+              ) : (
+                'weight'
+              )}
             </button>
             <span className="times" aria-hidden="true">
               ×
             </span>
-            <input
-              className="num-input"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              enterKeyHint="next"
-              autoComplete="off"
-              placeholder="reps"
-              aria-label={`Set ${i + 1} reps`}
-              value={s.reps}
-              onChange={(e) => editSet(i, { reps: e.target.value })}
-            />
-            <button type="button" className="remove-btn" onClick={() => removeSet(i)} aria-label={`Remove set ${i + 1}`}>
-              ✕
+            <button
+              type="button"
+              className={`set-btn set-reps${s.reps ? '' : ' is-empty'}`}
+              onClick={() => setEditing(i)}
+              aria-label={`Set ${i + 1} reps${s.reps ? `, ${s.reps}` : ', not set'}`}
+            >
+              {s.reps || 'reps'}
             </button>
           </li>
         ))}
       </ol>
-      <button type="button" className="btn btn-secondary add-set" onClick={addSet}>
-        + Add set
-      </button>
-
-      <div className="field-chips" role="group" aria-label="Extra fields">
-        {FIELD_ORDER.map((f) => (
-          <button key={f} type="button" className={`chip${on(f) ? ' is-on' : ''}`} aria-pressed={on(f)} onClick={() => toggleField(f)}>
-            {on(f) ? '✓ ' : '+ '}
-            {FIELD_LABELS[f]}
-          </button>
-        ))}
-      </div>
 
       {on('time') && (
         <label className="field" htmlFor={id('time')}>
@@ -199,13 +199,50 @@ export function LogSection({ week, day, block }: Props) {
       )}
 
       <label className="notes" htmlFor={id('notes')}>
-        <span>Notes</span>
-        <textarea id={id('notes')} rows={2} value={log.notes} onChange={(e) => edit(() => ({ notes: e.target.value }))} />
+        <textarea id={id('notes')} rows={1} placeholder="Notes" value={log.notes} onChange={(e) => edit(() => ({ notes: e.target.value }))} />
       </label>
 
-      <button type="button" className="btn btn-secondary copy-btn" onClick={copy}>
-        Copy for sheet
+      <button type="button" className="btn btn-ghost log-more-btn" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
+        {moreOpen ? 'Less' : 'More'}
       </button>
+      {moreOpen && (
+        <div className="log-more">
+          <label className="log-date">
+            <span className="muted">Done on</span>
+            <input type="date" value={log.date || today} onChange={(e) => e.target.value && edit(() => ({ date: e.target.value }))} />
+          </label>
+          <div className="log-more-sets">
+            <button type="button" className="btn btn-secondary" onClick={addSet}>
+              + Add set
+            </button>
+            {log.sets.length > 1 && (
+              <button type="button" className="btn btn-secondary" onClick={removeLastSet}>
+                − Remove last set
+              </button>
+            )}
+          </div>
+          <div className="field-chips" role="group" aria-label="Extra fields">
+            {FIELD_ORDER.map((f) => (
+              <button key={f} type="button" className={`chip${on(f) ? ' is-on' : ''}`} aria-pressed={on(f)} onClick={() => toggleField(f)}>
+                {on(f) ? '✓ ' : '+ '}
+                {FIELD_LABELS[f]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {editing !== null && log.sets[editing] && (
+        <SetSheet
+          sets={log.sets}
+          index={editing}
+          lastWeights={lastWeights}
+          onChange={editSet}
+          onUnit={setUnit}
+          onIndex={setEditing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
