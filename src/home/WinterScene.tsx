@@ -1,3 +1,5 @@
+import { Snowfall } from './Snowfall'
+
 /** Night sky over snowy mountains, with light snowfall. Purely decorative. */
 export function WinterScene() {
   return (
@@ -46,7 +48,7 @@ export function WinterScene() {
         <path d="M0 300 C60 286 120 292 190 289 C260 286 330 280 400 292 V330 H0Z" fill="url(#w-ground)" />
       </svg>
       <div className="winter-snow winter-snow-1" />
-      <div className="winter-snow winter-snow-2" />
+      <Snowfall />
     </div>
   )
 }

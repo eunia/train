@@ -1,6 +1,6 @@
 .timer {
   --phase: #a1a1aa;
-  --phase-bg: #0b0d10;
+  --phase-bg: #0a1428;
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -19,7 +19,7 @@
 .timer[data-phase='prep'] { --phase: #fbbf24; --phase-bg: #2a1f05; }
 .timer[data-phase='work'] { --phase: #4ade80; --phase-bg: #052e16; }
 .timer[data-phase='rest'] { --phase: #60a5fa; --phase-bg: #0a1d3a; }
-.timer[data-phase='done'] { --phase: #4ade80; --phase-bg: #0b0d10; }
+.timer[data-phase='done'] { --phase: #4ade80; --phase-bg: #0a1428; }
 .timer[data-paused] { --phase-bg: #18181b; }
 
 .timer-top {
@@ -140,7 +140,7 @@
   background: var(--phase);
   color: #0b0d10;
 }
-.timer[data-phase='idle'] .timer-btn-primary { background: var(--accent, #22c55e); }
+.timer[data-phase='idle'] .timer-btn-primary { background: var(--accent, #a8d4ff); }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .timer-main { gap: 0.5vh; }
