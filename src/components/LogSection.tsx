@@ -9,7 +9,7 @@ import { preferredUnit, rememberUnit } from '../logging/unitPrefs'
 import { localIsoDate } from '../routine/select'
 import type { Block, Day, Week } from '../routine/types'
 import type { LastTime } from '../logging/history'
-import { weightsFromText } from '../logging/weights'
+import { rowGuesses, weightsFromText } from '../logging/weights'
 import { SetSheet } from './SetSheet'
 import { showToast } from './toast'
 
@@ -41,6 +41,7 @@ export function LogSection({ week, day, block, lastTime }: Props) {
   const today = localIsoDate()
   const [editing, setEditing] = useState<number | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [rechoose, setRechoose] = useState<number | null>(null)
 
   // Last time's weights for this exercise, one per set where known.
   const lastWeights = useMemo(() => {
@@ -93,39 +94,64 @@ export function LogSection({ week, day, block, lastTime }: Props) {
       </div>
 
       <ol className="sets">
-        {log.sets.map((s, i) => (
-          <li key={i} className="set-row">
-            <span className="set-num" aria-hidden="true">
-              {i + 1}
-            </span>
-            <button
-              type="button"
-              className={`set-btn set-weight${s.weight ? '' : ' is-empty'}`}
-              onClick={() => setEditing(i)}
-              aria-label={`Set ${i + 1} weight${s.weight ? `, ${s.weight} ${s.unit}` : ', not set'}`}
-            >
-              {s.weight ? (
-                <>
+        {log.sets.map((s, i) => {
+          const choosing = !s.weight || rechoose === i
+          const guesses = choosing ? rowGuesses(i, log.sets, lastWeights, s.unit) : []
+          return (
+            <li key={i} className="set-row">
+              <span className="set-num" aria-hidden="true">
+                {i + 1}
+              </span>
+              {choosing ? (
+                <div className="row-guesses" role="group" aria-label={`Set ${i + 1} weight`}>
+                  {guesses.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      className={`chip row-chip${g === s.weight ? ' is-on' : ''}`}
+                      aria-pressed={g === s.weight}
+                      onClick={() => {
+                        editSet(i, { weight: g })
+                        setRechoose(null)
+                      }}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="chip row-chip row-other"
+                    onClick={() => setEditing(i)}
+                    aria-label={guesses.length ? 'Other weight' : 'Add weight'}
+                  >
+                    {guesses.length ? '…' : `+ ${s.unit}`}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="set-text set-weight"
+                  onClick={() => setRechoose(i)}
+                  aria-label={`Set ${i + 1} weight ${s.weight} ${s.unit}. Tap to change`}
+                >
                   {s.weight}
                   <span className="set-unit">{s.unit}</span>
-                </>
-              ) : (
-                'weight'
+                </button>
               )}
-            </button>
-            <span className="times" aria-hidden="true">
-              ×
-            </span>
-            <button
-              type="button"
-              className={`set-btn set-reps${s.reps ? '' : ' is-empty'}`}
-              onClick={() => setEditing(i)}
-              aria-label={`Set ${i + 1} reps${s.reps ? `, ${s.reps}` : ', not set'}`}
-            >
-              {s.reps || 'reps'}
-            </button>
-          </li>
-        ))}
+              <button
+                type="button"
+                className={`set-text set-reps${s.reps ? '' : ' is-empty'}`}
+                onClick={() => setEditing(i)}
+                aria-label={`Set ${i + 1} reps ${s.reps || 'not set'}. Tap to edit`}
+              >
+                <span className="times" aria-hidden="true">
+                  ×
+                </span>
+                {s.reps || '–'}
+              </button>
+            </li>
+          )
+        })}
       </ol>
 
       {on('time') && (
@@ -240,7 +266,10 @@ export function LogSection({ week, day, block, lastTime }: Props) {
           onChange={editSet}
           onUnit={setUnit}
           onIndex={setEditing}
-          onClose={() => setEditing(null)}
+          onClose={() => {
+            setEditing(null)
+            setRechoose(null)
+          }}
         />
       )}
     </div>

@@ -422,23 +422,29 @@ a { color: inherit; }
 .home-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* ---------- log: tap-to-edit sets ---------- */
-.set-btn {
-  min-height: 54px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+.set-row { min-height: 52px; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+.set-row:last-child { border-bottom: none; }
+.set-text {
+  min-height: 48px;
+  border: none;
+  background: none;
+  padding: 0 0.25rem;
   color: var(--fg);
   font: inherit;
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  min-width: 0;
+  text-align: left;
 }
-.set-weight { flex: 3; }
-.set-reps { flex: 2; }
-.set-btn.is-empty { color: #5b6270; font-size: 1.05rem; font-weight: 600; border-style: dashed; }
+.set-text.set-weight { flex: 1; }
+.set-text.set-reps { flex: none; margin-left: auto; white-space: nowrap; }
+.set-text.is-empty { color: var(--muted); }
+.set-text .times { margin-right: 0.3rem; }
 .set-unit { margin-left: 0.25rem; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.row-guesses { flex: 1; min-width: 0; display: flex; gap: 0.35rem; }
+.row-chip { min-height: 42px; padding: 0 0.7rem; font-size: 1.1rem; font-variant-numeric: tabular-nums; border-style: solid; color: var(--fg); }
+.row-other { color: var(--muted); padding: 0 0.6rem; }
 .copy-icon { width: 40px; height: 40px; background: var(--surface-2); }
 .log-more-btn { align-self: flex-start; min-height: 40px; color: var(--muted); }
 .log-more { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; border-radius: 12px; background: var(--surface-2); }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plannedReps } from './defaults'
 import type { SetEntry } from './types'
-import { stepFrom, weightGuesses, weightsFromText, weightSteps } from './weights'
+import { stepFrom, weightGuesses, weightsFromText, weightSteps , rowGuesses } from './weights'
 
 const set = (weight: string, reps = '6'): SetEntry => ({ weight, unit: 'lb', reps })
 
@@ -44,5 +44,20 @@ describe('weights', () => {
     expect(weightGuesses(1, [set('20'), set('')], ['15', '20', '25', '30'], 'lb')).toEqual(['17.5', '20', '22.5', '25'])
     // Nothing to go on.
     expect(weightGuesses(0, [set('')], [], 'lb')).toEqual([])
+  })
+})
+
+describe('rowGuesses', () => {
+  const set = (weight = '') => ({ weight, unit: 'lb' as const, reps: '6' })
+  it('centers on last time for the set, keeping the set before in view', () => {
+    const last = ['15', '20', '25', '30']
+    expect(rowGuesses(0, [set(), set()], last, 'lb')).toEqual(['12', '15', '17.5'])
+    expect(rowGuesses(1, [set('15'), set()], last, 'lb')).toEqual(['15', '20', '22.5'])
+    expect(rowGuesses(1, [set('17.5'), set()], last, 'lb')).toEqual(['17.5', '20', '22.5'])
+    expect(rowGuesses(2, [set('10'), set(), set()], last, 'lb')).toEqual(['22.5', '25', '27.5'])
+  })
+  it('falls back to the set before, and offers nothing with no history', () => {
+    expect(rowGuesses(1, [set('25'), set()], [], 'lb')).toEqual(['22.5', '25', '27.5'])
+    expect(rowGuesses(0, [set()], [], 'lb')).toEqual([])
   })
 })

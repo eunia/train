@@ -67,3 +67,24 @@ export function weightGuesses(index: number, sets: SetEntry[], last: string[], u
   for (const p of picks) if (p && !out.includes(clean(num(p))) && out.length < 5) out.push(clean(num(p)))
   return out.sort((a, b) => num(a) - num(b))
 }
+
+/**
+ * The three weights offered right on a log row: last time's weight for this
+ * set (else the set before's) with a step either side. If the set just
+ * before is two steps away, it takes the place of the step on its side.
+ */
+export function rowGuesses(index: number, sets: SetEntry[], last: string[], unit: WeightUnit): string[] {
+  const prev = sets[index - 1]?.weight || undefined
+  const lastHere = last[index] ?? last[last.length - 1]
+  const center = lastHere ?? prev
+  if (!center || !Number.isFinite(num(center))) return []
+  let below = stepFrom(center, unit, -1)
+  let above = stepFrom(center, unit, 1)
+  if (prev && Number.isFinite(num(prev))) {
+    if (below && prev === stepFrom(below, unit, -1)) below = prev
+    if (above && prev === stepFrom(above, unit, 1)) above = prev
+  }
+  const out: string[] = []
+  for (const w of [below, center, above]) if (w && !out.includes(clean(num(w)))) out.push(clean(num(w)))
+  return out
+}
