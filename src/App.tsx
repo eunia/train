@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ImportButton } from './components/ImportButton'
+import { quoteFor } from './home/quotes'
+import { WinterScene } from './home/WinterScene'
 import { WorkoutView } from './components/WorkoutView'
 import { LogsProvider } from './logging/LogsProvider'
 import type { Routine } from './routine/types'
@@ -27,7 +29,8 @@ export default function App() {
   if (state.status === 'empty') {
     return (
       <main className="screen welcome">
-        <h1 className="title">Train</h1>
+        <WinterScene />
+        <blockquote className="home-quote">{quoteFor()}</blockquote>
         <p className="muted">Import your trainer's sheet (.xlsx) to get started. It stays on this phone.</p>
         <ImportButton onImported={onImported} />
       </main>

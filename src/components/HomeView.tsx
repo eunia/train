@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { copyText } from '../logging/clipboard'
 import { formatWorkoutForSheet, logHasContent } from '../logging/format'
 import { useLogs } from '../logging/logsContext'
 import { formatDate } from '../routine/format'
+import { DayIcon } from '../home/DayIcon'
+import { quoteFor } from '../home/quotes'
+import { WinterScene } from '../home/WinterScene'
 import type { Day, Routine, Week } from '../routine/types'
 import { SettingsSheet } from './SettingsSheet'
 import { showToast } from './toast'
@@ -21,6 +24,7 @@ export function HomeView({ routine, week, onPickWeek, onStart, onImported }: Pro
   const [pickerOpen, setPickerOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { logs } = useLogs()
+  const quote = useMemo(() => quoteFor(), [])
 
   /** Latest date anything in the day was logged, if any. */
   const loggedOn = (day: Day) =>
@@ -45,8 +49,12 @@ export function HomeView({ routine, week, onPickWeek, onStart, onImported }: Pro
 
   return (
     <main className="home">
+      <WinterScene />
       <header className="home-top">
-        <h1 className="home-title">Train</h1>
+        <button type="button" className="home-week" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+          {week.month} · Week {week.number}
+          {week.startDate && <span className="muted"> · {formatDate(week.startDate)}</span>} ▾
+        </button>
         <button type="button" className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Settings" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="3" />
@@ -55,37 +63,32 @@ export function HomeView({ routine, week, onPickWeek, onStart, onImported }: Pro
         </button>
       </header>
 
-      <button type="button" className="home-week" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
-        <span className="home-week-title">
-          {week.month} · Week {week.number}
-        </span>
-        <span className="muted">{formatDate(week.startDate)} ▾</span>
-      </button>
+      <div className="home-center">
+        <blockquote className="home-quote">{quote}</blockquote>
 
-      <div className="home-days">
-        {week.days.map((d) => {
-          const done = loggedOn(d)
-          return (
-            <button key={d.key} type="button" className="home-day" onClick={() => onStart(d)}>
-              <span className="home-day-name">{d.name}</span>
-              <span className="home-day-sub">{done ? `✓ Logged ${formatDate(done)}` : 'Start'}</span>
+        <div className="home-days">
+          {week.days.map((d) => {
+            const done = loggedOn(d)
+            return (
+              <button key={d.key} type="button" className="home-day" onClick={() => onStart(d)}>
+                <DayIcon name={d.name} />
+                <span className="home-day-name">{d.name}</span>
+                {done && <span className="home-day-sub">✓ Logged {formatDate(done)}</span>}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {logged.length > 0 && (
+        <div className="home-links">
+          {logged.map((d) => (
+            <button key={d.key} type="button" className="home-link" onClick={() => copyDay(d)}>
+              Copy {d.name} log
             </button>
-          )
-        })}
-      </div>
-
-      <div className="home-links">
-        {week.playlist?.link && (
-          <a className="btn btn-secondary" href={week.playlist.link} target="_blank" rel="noopener noreferrer">
-            ▶ Videos
-          </a>
-        )}
-        {logged.map((d) => (
-          <button key={d.key} type="button" className="btn btn-secondary" onClick={() => copyDay(d)}>
-            Copy {d.name} log
-          </button>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {pickerOpen && (
         <WeekPicker
