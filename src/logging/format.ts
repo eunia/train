@@ -22,10 +22,12 @@ function weightText(s: SetEntry): string {
 /**
  * Sets in the sheet's Client Notes style: weights by default
  * ("30, 35, 40, 40"); "weight x reps" when reps differ between sets;
- * reps alone when no weights were entered.
+ * reps alone when no weights were entered. Once any set has a weight,
+ * sets without one (planned reps only, not done yet) are left out.
  */
 export function formatSets(sets: SetEntry[]): string {
-  const done = sets.filter(filled)
+  const anyWeight = sets.some((s) => s.weight.trim())
+  const done = sets.filter((s) => filled(s) && (!anyWeight || s.weight.trim()))
   if (!done.length) return ''
   const withWeight = done.filter((s) => s.weight.trim())
   if (!withWeight.length) return done.map((s) => s.reps.trim()).join(', ')

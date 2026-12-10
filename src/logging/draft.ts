@@ -1,16 +1,18 @@
 import type { Block } from '../routine/types'
 import { localIsoDate } from '../routine/select'
-import { defaultFields, defaultSetCount } from './defaults'
+import { defaultFields, defaultSetCount, plannedReps } from './defaults'
 import type { BlockLog, BlockSnapshot } from './types'
 import { preferredUnit } from './unitPrefs'
 
 /** What a block's log form shows before anything is typed. Nothing is stored until the first edit. */
 export function draftLog(block: Block, snapshot: BlockSnapshot): BlockLog {
   const unit = preferredUnit(snapshot.exerciseKeys[0])
+  // Reps start at the plan ("6 Dual DB RDLs"); you only change them if a set went differently.
+  const reps = String(plannedReps(block.content.text) ?? '')
   return {
     blockKey: block.key,
     date: '',
-    sets: Array.from({ length: defaultSetCount(block.content.text) }, () => ({ weight: '', unit, reps: '' })),
+    sets: Array.from({ length: defaultSetCount(block.content.text) }, () => ({ weight: '', unit, reps })),
     fields: defaultFields(block.content.text),
     time: '',
     rounds: '',
